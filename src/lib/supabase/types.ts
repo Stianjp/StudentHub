@@ -36,6 +36,7 @@ export interface Debate {
   capacity: number;
   description: string;
   startTime: string;
+  takenSpots?: number;
 }
 
 export interface DebateSignup {

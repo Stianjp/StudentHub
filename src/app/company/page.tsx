@@ -1,12 +1,14 @@
+import Link from "next/link";
 import { CheckCircle2, FileSignature, UploadCloud } from "lucide-react";
 
-import { FloorPlan } from "@/components/floor-plan";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fetchCompanyBySlug, fetchCompanyDebateSignupCount, fetchDebates } from "@/lib/supabase/queries";
+import { createSupabaseSessionClient } from "@/lib/supabase/server";
 
 const demoSlug = process.env.NEXT_PUBLIC_DEMO_COMPANY_SLUG;
 
@@ -22,7 +24,16 @@ export default async function CompanyDashboardPage() {
     );
   }
 
-  const [company, debates] = await Promise.all([fetchCompanyBySlug(demoSlug), fetchDebates()]);
+  const sessionClient = createSupabaseSessionClient();
+  const [
+    { data: authData },
+    company,
+    debates
+  ] = await Promise.all([
+    sessionClient.auth.getUser(),
+    fetchCompanyBySlug(demoSlug),
+    fetchDebates()
+  ]);
 
   if (!company) {
     return (
@@ -35,7 +46,9 @@ export default async function CompanyDashboardPage() {
     );
   }
 
+  const user = authData.user;
   const signupCount = await fetchCompanyDebateSignupCount(company.id);
+  const needsPasswordChange = user?.user_metadata?.must_change_password;
 
   const pkg = company.package;
 
@@ -67,6 +80,13 @@ export default async function CompanyDashboardPage() {
       detail: pkg?.debateReserved ? "Platinum har garantiplass" : "Først-til-mølla",
       due: "Før 1. november",
       completed: signupCount > 0
+    },
+    {
+      id: "speed-interview",
+      title: "Speed-intervju",
+      detail: pkg?.includesSpeedInterview ? "Inkludert i pakken" : "2 plasser tilgjengelig",
+      due: "Før 1. november",
+      completed: pkg?.includesSpeedInterview ?? false
     }
   ];
 
@@ -99,6 +119,24 @@ export default async function CompanyDashboardPage() {
             Status: {company.status}
           </Badge>
         </div>
+        {!user && (
+          <Alert variant="default" className="bg-card/60">
+            <AlertTitle>Påmelding krever innlogging</AlertTitle>
+            <AlertDescription>Du kan se debatter og speed-intervju, men må logge inn for å melde deg på.</AlertDescription>
+          </Alert>
+        )}
+        {needsPasswordChange && (
+          <Alert variant="destructive">
+            <AlertTitle>Bytt passord</AlertTitle>
+            <AlertDescription>
+              Sett et nytt passord før du melder deg på.{" "}
+              <Link href="/change-password" className="underline">
+                Bytt passord
+              </Link>
+              .
+            </AlertDescription>
+          </Alert>
+        )}
       </section>
 
       <section className="grid gap-6 lg:grid-cols-3">
@@ -214,26 +252,36 @@ export default async function CompanyDashboardPage() {
           <CardContent className="space-y-4">
             {debates.length ? (
               debates.map((debate) => {
-                const available = Math.max(debate.capacity - debate.takenSpots, 0);
+                const available = Math.max((debate.capacity ?? 0) - (debate.takenSpots ?? 0), 0);
+                const isFull = available === 0;
+                const disableButton = isFull && Boolean(user);
                 return (
                   <div key={debate.id} className="flex flex-col gap-2 rounded-2xl border border-border/60 bg-background p-4 md:flex-row md:items-center">
-                  <div className="flex-1">
-                    <p className="font-semibold text-foreground">{debate.title}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {new Date(debate.startTime).toLocaleTimeString("no-NO", {
-                        hour: "2-digit",
-                        minute: "2-digit"
-                      })}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {debate.takenSpots}/{debate.capacity} plasser
-                    </p>
+                    <div className="flex-1">
+                      <p className="font-semibold text-foreground">{debate.title}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(debate.startTime).toLocaleTimeString("no-NO", {
+                          hour: "2-digit",
+                          minute: "2-digit"
+                        })}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {debate.takenSpots}/{debate.capacity} plasser
+                      </p>
+                    </div>
+                    <Button variant={available === 0 ? "outline" : "default"} size="sm" disabled={disableButton} asChild={!user}>
+                      {user ? (
+                        isFull ? (
+                          "Venteliste"
+                        ) : (
+                          "Meld på"
+                        )
+                      ) : (
+                        <Link href="/login?redirect=/company">Logg inn</Link>
+                      )}
+                    </Button>
                   </div>
-                  <Button variant={available === 0 ? "outline" : "default"} size="sm" disabled={available === 0}>
-                    {available === 0 ? "Venteliste" : "Meld på"}
-                  </Button>
-                </div>
-              );
+                );
               })
             ) : (
               <div className="rounded-2xl border border-dashed border-border/60 p-4 text-sm text-muted-foreground">
@@ -244,8 +292,47 @@ export default async function CompanyDashboardPage() {
         </Card>
       </section>
 
-      <section>
-        <FloorPlan stands={[]} />
+      <section className="grid gap-6 lg:grid-cols-2">
+        <Card className="bg-card/70">
+          <CardHeader>
+            <CardTitle>Speed-intervju</CardTitle>
+            <CardDescription>2 plasser totalt. Gull og Platinum har inkludert plass.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-center justify-between rounded-xl border border-border/60 bg-background p-4">
+              <div>
+                <p className="font-semibold text-foreground">Slot #1</p>
+                <p className="text-xs text-muted-foreground">Først-til-mølla</p>
+              </div>
+              <Badge variant="secondary">{user ? "Ledig" : "Logg inn"}</Badge>
+            </div>
+            <div className="flex items-center justify-between rounded-xl border border-border/60 bg-background p-4">
+              <div>
+                <p className="font-semibold text-foreground">Slot #2</p>
+                <p className="text-xs text-muted-foreground">Først-til-mølla</p>
+              </div>
+              <Badge variant="secondary">{pkg?.includesSpeedInterview ? "Inkludert" : "Ledig"}</Badge>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Meldes på via Supabase når tabell for speed-intervju er klar. Knappene aktiveres etter innlogging.
+            </p>
+          </CardContent>
+          <CardFooter>
+            <Button className="w-full" asChild={!user}>
+              {user ? "Meld opp til speed-intervju" : <Link href="/login?redirect=/company">Logg inn for å melde opp</Link>}
+            </Button>
+          </CardFooter>
+        </Card>
+        <Card className="bg-card/70">
+          <CardHeader>
+            <CardTitle>Plantegning</CardTitle>
+            <CardDescription>Vi laster opp oppdatert plantegning i admin-biblioteket.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm text-muted-foreground">
+            <p>Plantegning deles som fil under «Logo- og bildeopplasting» i admin. Bedriftslogoer legges på manuelt.</p>
+            <p>Du får beskjed når filen er klar.</p>
+          </CardContent>
+        </Card>
       </section>
     </div>
   );

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -15,9 +16,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-border/50 bg-background/85 backdrop-blur-xl">
       <div className="container flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-baseline font-semibold tracking-tight">
-          <span className="text-xl">Student Hub</span>
-          <span className="ml-2 text-xs font-normal uppercase tracking-[0.3em] text-primary">2026</span>
+        <Link href="/" className="flex items-center gap-3 font-semibold tracking-tight">
+          <Image src="/osh-logo.svg" alt="Oslo Student Hub" width={120} height={32} />
         </Link>
         <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex">
           {navLinks.map((link) => (

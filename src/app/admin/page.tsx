@@ -1,14 +1,10 @@
-import { PlusCircle } from "lucide-react";
-
 import { CompaniesTable } from "@/components/admin/companies-table";
 import { CreateCompanyForm } from "@/components/admin/create-company-form";
-import { FloorPlan } from "@/components/floor-plan";
+import { CreateDebateForm } from "@/components/admin/create-debate-form";
+import { ProvisionUserForm } from "@/components/admin/provision-user-form";
+import { StorageUploadForm } from "@/components/admin/storage-upload-form";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { fetchCompanies, fetchDebates, fetchPackages } from "@/lib/supabase/queries";
 
 export default async function AdminPage() {
@@ -56,31 +52,10 @@ export default async function AdminPage() {
         <Card className="bg-card/80">
           <CardHeader>
             <CardTitle>Opprett debatt</CardTitle>
-            <CardDescription>Direkte skriver til Supabase tables + realtime feed.</CardDescription>
+            <CardDescription>Synes på bedriftssiden. Krever innlogging for påmelding.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <Label htmlFor="debate-title">Tittel</Label>
-              <Input id="debate-title" placeholder="AI i regulerte næringer" />
-            </div>
-            <div>
-              <Label htmlFor="debate-desc">Beskrivelse</Label>
-              <Textarea id="debate-desc" placeholder="Hva ønsker vi å diskutere?" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="capacity">Kapasitet</Label>
-                <Input id="capacity" type="number" min={1} defaultValue={4} />
-              </div>
-              <div>
-                <Label htmlFor="start-time">Start</Label>
-                <Input id="start-time" type="datetime-local" />
-              </div>
-            </div>
-            <Button className="w-full">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Opprett
-            </Button>
+            <CreateDebateForm />
           </CardContent>
         </Card>
         <Card className="bg-card/80">
@@ -96,7 +71,9 @@ export default async function AdminPage() {
                     <p className="font-semibold text-foreground">{debate.title}</p>
                     <p className="text-sm text-muted-foreground">{new Date(debate.startTime).toLocaleString("no-NO")}</p>
                   </div>
-                  <Badge variant="secondary">{debate.capacity} plasser</Badge>
+                  <Badge variant="secondary">
+                    {debate.takenSpots ?? 0}/{debate.capacity} plasser
+                  </Badge>
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">{debate.description}</p>
               </div>
@@ -106,19 +83,25 @@ export default async function AdminPage() {
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <FloorPlan stands={[]} />
         <Card className="bg-card/80">
           <CardHeader>
-            <CardTitle>Plan for standkart</CardTitle>
-            <CardDescription>Importer SVG-ID-er og koble til Supabase når klart.</CardDescription>
+            <CardTitle>Logo- og bildeopplasting</CardTitle>
+            <CardDescription>Lagrer i Supabase Storage-bucketen «assets» i egne mapper.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>Per nå vises en tom state. Når plantegningen er klar:</p>
-            <ul className="list-disc space-y-1 pl-5">
-              <li>Parse SVG og lagre stand-ID-er i Supabase.</li>
-              <li>Koble `FloorPlan`-komponenten mot den tabellen.</li>
-              <li>Vis koblet bedrift ved klikk.</li>
-            </ul>
+          <CardContent>
+            <StorageUploadForm />
+          </CardContent>
+        </Card>
+        <Card className="bg-card/80">
+          <CardHeader>
+            <CardTitle>Tilgang til bedrifter</CardTitle>
+            <CardDescription>Opprett brukere som må bytte passord ved første innlogging.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <ProvisionUserForm />
+            <p className="text-xs text-muted-foreground">
+              Bygg brukerlisten på e-postene du registrerer her. Kun @oslostudenthub.no har admin-tilgang.
+            </p>
           </CardContent>
         </Card>
       </section>
