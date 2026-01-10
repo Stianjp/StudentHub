@@ -15,7 +15,7 @@ pnpm dev
 
 - `src/app` – App Router med landingsside (`/`), bedriftsdashboard (`/company`) og admin (`/admin`).
 - `src/components` – Delte UI-komponenter (button, card, tabs osv.), FloorPlan-visualisering og tabeller.
-- `src/lib` – Supabase-klienter og helper-funksjoner for pakker, selskaper og debatter.
+- `src/lib` – Supabase-klienter og helper-funksjoner for pakker, selskaper og desebatter.j
 
 ### Viktige konsepter
 
